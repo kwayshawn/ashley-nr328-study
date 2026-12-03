@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1F4F44" />
+  <title>Ashley’s NR328 Study App</title>
+  <style>
+    :root {
+      --bg: #F4EFE7;
+      --ink: #1C1916;
+      --muted: #5C574F;
+      --card: #FFFcf7;
+      --line: #E3D9CC;
+      --green: #1F4F44;
+      --green-2: #2F6F5E;
+      --gold: #C4A265;
+      --ok: #1B6B45;
+      --ok-bg: #E5F5EB;
+      --bad: #A33B3B;
+      --bad-bg: #FBE8E8;
+      --radius: 16px;
+      --tap: 48px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+    header.app {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--green);
+      color: #F4EFE7;
+      padding: 14px 18px calc(14px + env(safe-area-inset-top));
+      padding-top: calc(14px + env(safe-area-inset-top));
+    }
+    header.app h1 { font-size: 1.05rem; margin: 0; font-weight: 650; letter-spacing: .01em; }
+    header.app p { margin: 2px 0 0; font-size: .8rem; opacity: .85; }
+    main { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; }
+    h2 { font-size: 1.15rem; margin: 0 0 8px; }
+    .sub { color: var(--muted); font-size: .92rem; margin: 0 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      appearance: none; border: 0; cursor: pointer;
+      font: inherit; font-weight: 600;
+      min-height: var(--tap);
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: var(--green);
+      color: #fff;
+    }
+    button.ghost, .btn.ghost {
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--line);
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    .set {
+      width: 100%;
+      text-align: left;
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .set strong { display: block; font-size: 1rem; }
+    .set span { color: var(--muted); font-size: .85rem; font-weight: 500; }
+    .pill {
+      white-space: nowrap; font-size: .8rem; font-weight: 650;
+      background: #E8F0ED; color: var(--green); border-radius: 999px; padding: 6px 10px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .choice {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      display: flex; gap: 12px; align-items: flex-start;
+      font-weight: 500;
+    }
+    .choice .letter {
+      font-weight: 750; color: var(--muted); min-width: 1.1rem;
+    }
+    .choice.ok { background: var(--ok-bg); border-color: var(--ok); }
+    .choice.bad { background: var(--bad-bg); border-color: var(--bad); }
+    .progress { height: 6px; background: #E3D9CC; border-radius: 99px; overflow: hidden; margin: 8px 0 14px; }
+    .progress > i { display: block; height: 100%; width: 0; background: var(--green-2); transition: width .25s; }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .8rem; }
+    .feedback { margin-top: 14px; padding: 14px; border-radius: 14px; background: #F7F1E8; }
+    .feedback .tag { font-weight: 750; margin-bottom: 8px; }
+    .feedback .tag.ok { color: var(--ok); }
+    .feedback .tag.bad { color: var(--bad); }
+    .where { color: var(--muted); font-size: .88rem; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 650; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    .hook { margin: 0 0 12px; }
+    .hook b { display: block; }
+    .hook span { color: var(--muted); font-size: .92rem; }
+    .tips { padding-left: 1.1rem; margin: 0; }
+    .tips li { margin: 0 0 8px; }
+    .banner {
+      background: #F3E3C4; color: #5A3F10; border-radius: 12px; padding: 10px 12px; font-size: .88rem; margin-bottom: 12px;
+    }
+    .banner.ok { background: #E5F5EB; color: #1B6B45; }
+    .score-big { font-size: 2rem; font-weight: 750; margin: 0 0 6px; }
+    nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    nav.tabs button { min-height: 40px; padding: 8px 14px; background: #E8F0ED; color: var(--green); }
+    nav.tabs button.on { background: var(--green); color: #fff; }
+    .hidden { display: none !important; }
+    label.who { display: block; font-size: .85rem; color: var(--muted); margin: 0 0 6px; }
+    input.who {
+      width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid var(--line); background: #fff; margin-bottom: 14px;
+    }
+    .statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+    .stat { background: #F7F1E8; border-radius: 12px; padding: 12px; }
+    .stat b { display: block; font-size: 1.25rem; }
+    .stat span { color: var(--muted); font-size: .8rem; }
+    .miss { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .miss:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  </style>
+</head>
+<body>
+  <header class="app">
+    <h1>Ashley’s NR328 Study App</h1>
+    <p>Exam 2 · Pediatrics · Chamberlain</p>
+  </header>
+  <main>
+    <div id="banner" class="banner hidden"></div>
+
+    <section id="home">
+      <h2>Hey Ashley</h2>
+      <p class="sub">Do one set of 20 a day. Miss something and it waits in Review missed until you get it right. Before you tap an answer, say it in your head first — that’s how it sticks.</p>
+      <label class="who" for="learner">Who’s studying? This name is saved with every attempt.</label>
+      <input class="who" id="learner" maxlength="40" autocomplete="name" />
+      <nav class="tabs">
+        <button class="on" id="tab-sets">Quiz sets</button>
+        <button id="tab-review">Review missed</button>
+        <button id="tab-progress">Progress</button>
+      </nav>
+      <div id="home-sets"></div>
+    </section>
+
+    <section id="notes" class="hidden"></section>
+    <section id="quiz" class="hidden"></section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script>
+    const LETTERS = "ABCD";
+    const HYPE = ["Locked in.", "Okay, nurse!", "You ate that.", "Clean. Next one.", "That’s the one.", "Period."];
+    const STORE = "ashley-nr328-v1";
+    const SESSION_ID = (crypto.randomUUID && crypto.randomUUID()) || (Date.now() + "-" + Math.random());
+    const API_URL = (window.API_URL || "").trim();
+    const BY_ID = {};
+    QS.forEach(function (q, i) { BY_ID[q.id] = i; });
+
+    function loadState() {
+      try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { return {}; }
+    }
+    function saveState(s) { localStorage.setItem(STORE, JSON.stringify(s)); }
+    let state = Object.assign({ best: [-1,-1,-1,-1,-1], missed: [], learner: "Ashley" }, loadState());
+    if (!state.learner) state.learner = "Ashley";
+    let serverProgress = null;
+    let memoryStatus = API_URL ? "loading" : "offline";
+    let loggedOpen = false;
+
+    function currentLearner() {
+      const el = document.getElementById("learner");
+      const name = ((el && el.value) || state.learner || "Ashley").trim() || "Ashley";
+      if (name !== state.learner) {
+        state.learner = name;
+        saveState(state);
+      }
+      return name;
+    }
+
+    function setBanner() {
+      const el = document.getElementById("banner");
+      if (memoryStatus === "live") {
+        el.className = "banner ok";
+        el.textContent = "Shared memory is on. Progress follows you on any phone or laptop that loads this site.";
+        el.classList.remove("hidden");
+      } else if (memoryStatus === "error") {
+        el.className = "banner";
+        el.textContent = "Couldn’t reach the shared memory right now, so this device is keeping a local copy until it connects.";
+        el.classList.remove("hidden");
+      } else if (memoryStatus === "offline") {
+        el.className = "banner";
+        el.textContent = "Shared memory isn’t connected yet, so scores stay on this device only. Once the tracker is deployed, reload this site and progress will follow every visit.";
+        el.classList.remove("hidden");
+      } else {
+        el.className = "banner hidden";
+      }
+    }
+
+    function logEvent(payload) {
+      if (!API_URL) return;
+      payload = payload || {};
+      payload.sessionId = SESSION_ID;
+      payload.learner = currentLearner();
+      fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow",
+        mode: "cors"
+      }).catch(function () {
+        var s = document.createElement("script");
+        s.src = API_URL + "?action=log&payload=" + encodeURIComponent(JSON.stringify(payload)) + "&callback=ashleyLogOk";
+        s.onerror = function () { s.remove(); };
+        s.onload = function () { s.remove(); };
+        document.body.appendChild(s);
+      });
+    }
+    window.ashleyLogOk = function () {};
+
+    function fetchProgress() {
+      return new Promise(function (resolve) {
+        if (!API_URL) { resolve(null); return; }
+        var settled = false;
+        var t = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          resolve(null);
+        }, 8000);
+        function done(data) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(t);
+          resolve(data || null);
+        }
+        var cb = "ashleyProgress_" + Date.now();
+        window[cb] = function (data) {
+          delete window[cb];
+          if (s && s.parentNode) s.parentNode.removeChild(s);
+          done(data);
+        };
+        var s = document.createElement("script");
+        s.src = API_URL + "?action=progress&callback=" + cb;
+        s.onerror = function () {
+          delete window[cb];
+          if (s && s.parentNode) s.parentNode.removeChild(s);
+          done(null);
+        };
+        document.body.appendChild(s);
+      });
+    }
+
+    function applyProgress(p) {
+      if (!p) return;
+      serverProgress = p;
+      const mine = (p.byLearner && p.byLearner[currentLearner()]) || null;
+      const sets = (mine && mine.sets) || p.sets || [];
+      sets.forEach(function (s, i) {
+        if (s && s.bestPercent != null) {
+          const best = Math.round(Number(s.bestPercent) * 20);
+          if (!isNaN(best) && best > (state.best[i] || -1)) state.best[i] = best;
+        }
+      });
+      const missedSrc = (mine && mine.missed) || p.missed || [];
+      const ids = [];
+      missedSrc.forEach(function (m) {
+        const idx = BY_ID[m.questionId];
+        if (typeof idx === "number" && ids.indexOf(idx) < 0) ids.push(idx);
+      });
+      if (API_URL && memoryStatus === "live") state.missed = ids;
+      saveState(state);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("en-US", {
+        timeZone: "America/New_York",
+        month: "short", day: "numeric", year: "numeric",
+        hour: "numeric", minute: "2-digit"
+      }) + " ET";
+    }
+    function fmtPct(p) {
+      if (p == null || isNaN(Number(p))) return "—";
+      return Math.round(Number(p) * 100) + "%";
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function idsFor(g) {
+      const out = [];
+      QS.forEach(function (q, i) { if (q.g === g) out.push(i); });
+      return out;
+    }
+    function makeDeck(ids) {
+      return shuffle(ids).map(function (id) {
+        return { id: id, order: shuffle(QS[id].o.map(function (_, i) { return i; })) };
+      });
+    }
+
+    let mode = "home";
+    let homeTab = "sets";
+    let grp = 0;
+    let kind = 0;
+    let deck = [];
+    let pos = 0;
+    let picked = null;
+    let right = 0;
+    let runMissed = [];
+    let startedAt = 0;
+    let streak = 0;
+    let hype = HYPE[0];
+
+    function show(id) {
+      ["home", "notes", "quiz"].forEach(function (s) {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    function setHomeTab(tab) {
+      homeTab = tab;
+      document.getElementById("tab-sets").classList.toggle("on", tab === "sets");
+      document.getElementById("tab-review").classList.toggle("on", tab === "review");
+      document.getElementById("tab-progress").classList.toggle("on", tab === "progress");
+      renderHome();
+    }
+
+    function renderHome() {
+      mode = "home";
+      show("home");
+      const input = document.getElementById("learner");
+      if (input && input.value !== state.learner) input.value = state.learner;
+      setBanner();
+      const mount = document.getElementById("home-sets");
+      if (homeTab === "review") {
+        const n = state.missed.length;
+        mount.innerHTML = n === 0
+          ? "<div class='card'><p class='sub' style='margin:0'>Anything you miss in a quiz set lands here automatically. Go crush a set first.</p></div>"
+          : "<div class='card'><p>You have <strong>" + n + "</strong> missed question" + (n === 1 ? "" : "s") + " waiting. Get one right and it leaves the list.</p><div class='actions'><button type='button' id='drill'>Drill my missed</button></div></div>";
+        const b = document.getElementById("drill");
+        if (b) b.onclick = function () { start(state.missed.slice(), -1, "review"); };
+        return;
+      }
+      if (homeTab === "progress") {
+        renderProgress(mount);
+        return;
+      }
+      mount.innerHTML = GROUPS.map(function (g, i) {
+        const best = state.best[i];
+        const pill = best >= 0 ? "<em class='pill'>" + best + "/20 best</em>" : "<em class='pill'>20 questions</em>";
+        return "<button type='button' class='set' data-g='" + i + "'><div><strong>" + (i + 1) + ". " + g.name + "</strong><span>" + g.week + "</span></div>" + pill + "</button>" +
+          "<div class='actions' style='margin:-4px 0 14px'><button type='button' class='ghost qz' data-g='" + i + "'>Start quiz</button><button type='button' class='ghost nt' data-g='" + i + "'>Study notes</button></div>";
+      }).join("");
+      mount.querySelectorAll(".qz, .set").forEach(function (el) {
+        el.onclick = function () { start(idsFor(+el.getAttribute("data-g")), +el.getAttribute("data-g"), "quiz"); };
+      });
+      mount.querySelectorAll(".nt").forEach(function (el) {
+        el.onclick = function () { openNotes(+el.getAttribute("data-g")); };
+      });
+    }
+
+    function renderProgress(mount) {
+      if (memoryStatus === "loading") {
+        mount.innerHTML = "<div class='card'><p class='sub' style='margin:0'>Loading shared progress…</p></div>";
+        return;
+      }
+      if (!serverProgress) {
+        const localBits = GROUPS.map(function (g, i) {
+          const best = state.best[i];
+          return "<tr><td>" + escapeHtml(g.name) + "</td><td>" + (best >= 0 ? best + "/20" : "—") + "</td><td>—</td></tr>";
+        }).join("");
+        mount.innerHTML = "<div class='card'><p>No shared log yet" + (memoryStatus === "offline" ? " — the tracker still needs a one-time deploy." : " — nothing has been saved to the server.") + " Local best scores on this device:</p><table><tr><th>Set</th><th>Best</th><th>Last</th></tr>" + localBits + "</table></div>";
+        return;
+      }
+      const p = serverProgress;
+      const learner = currentLearner();
+      const mine = (p.byLearner && p.byLearner[learner]) || null;
+      const view = mine || p;
+      const people = p.byLearner ? Object.keys(p.byLearner) : [];
+      let html = "";
+      html += "<div class='card'><h2>Snapshot" + (mine ? " · " + escapeHtml(learner) : "") + "</h2>";
+      html += "<div class='statgrid'>";
+      html += "<div class='stat'><b>" + (view.questionsAnswered || 0) + "</b><span>Questions answered</span></div>";
+      html += "<div class='stat'><b>" + fmtPct(view.accuracy) + "</b><span>Accuracy</span></div>";
+      html += "<div class='stat'><b>" + (view.setsFinished || 0) + "</b><span>Sets finished</span></div>";
+      html += "<div class='stat'><b>" + (view.answeredCorrectly || 0) + "</b><span>Answered correctly</span></div>";
+      html += "</div><p class='sub' style='margin:12px 0 0'>Last activity: " + escapeHtml(fmtTime(view.lastActivity)) + (view.lastAction ? " · " + escapeHtml(view.lastAction) : "") + "</p></div>";
+
+      const setRows = (view.sets || []).map(function (s) {
+        return "<tr><td>" + escapeHtml(s.name) + "</td><td>" + (s.completions || 0) + "</td><td>" + fmtPct(s.bestPercent) + "</td><td>" + fmtPct(s.lastPercent) + "</td><td>" + escapeHtml(s.lastFinished ? fmtTime(s.lastFinished) : "—") + "</td></tr>";
+      }).join("");
+      html += "<div class='card'><h2>Scores by set</h2><table><tr><th>Set</th><th>Done</th><th>Best</th><th>Last</th><th>When</th></tr>" + setRows + "</table></div>";
+
+      const missed = view.missed || [];
+      if (missed.length) {
+        html += "<div class='card'><h2>Still missed (" + missed.length + ")</h2>";
+        missed.forEach(function (m) {
+          html += "<div class='miss'><strong>" + escapeHtml(m.question) + "</strong><div class='where'>Chose " + escapeHtml(m.chosen) + " · Correct: " + escapeHtml(m.correctAnswer) + "<br>" + escapeHtml(m.set || "") + " · " + escapeHtml(fmtTime(m.time)) + "</div></div>";
+        });
+        html += "</div>";
+      } else {
+        html += "<div class='card'><h2>Still missed</h2><p class='sub' style='margin:0'>Nothing sitting in the missed list right now.</p></div>";
+      }
+
+      if (people.length > 1) {
+        html += "<div class='card'><h2>Everyone on this app</h2><table><tr><th>Name</th><th>Answered</th><th>Accuracy</th><th>Sets done</th><th>Last activity</th></tr>";
+        people.forEach(function (name) {
+          const L = p.byLearner[name];
+          html += "<tr><td>" + escapeHtml(name) + "</td><td>" + L.questionsAnswered + "</td><td>" + fmtPct(L.accuracy) + "</td><td>" + L.setsFinished + "</td><td>" + escapeHtml(fmtTime(L.lastActivity)) + "</td></tr>";
+        });
+        html += "</table></div>";
+      }
+
+      const recent = p.recent || [];
+      if (recent.length) {
+        html += "<div class='card'><h2>Recent activity</h2><table><tr><th>When</th><th>Who</th><th>What</th></tr>";
+        recent.forEach(function (r) {
+          let what = r.event || "";
+          if (r.set) what += " · " + r.set;
+          if (r.event === "answered") what += " · " + (r.result || "") + (r.question ? " · " + r.question : "");
+          if (r.event === "finished_set" && r.score) what += " · " + r.score;
+          html += "<tr><td>" + escapeHtml(fmtTime(r.time)) + "</td><td>" + escapeHtml(r.learner || "Ashley") + "</td><td>" + escapeHtml(what) + "</td></tr>";
+        });
+        html += "</table></div>";
+      }
+      mount.innerHTML = html;
+    }
+
+    document.getElementById("tab-sets").onclick = function () { setHomeTab("sets"); };
+    document.getElementById("tab-review").onclick = function () { setHomeTab("review"); };
+    document.getElementById("tab-progress").onclick = function () { setHomeTab("progress"); };
+    document.getElementById("learner").addEventListener("change", function () {
+      currentLearner();
+      if (serverProgress) applyProgress(serverProgress);
+      renderHome();
+    });
+
+    function openNotes(g) {
+      grp = g;
+      const note = NOTES[g];
+      const group = GROUPS[g];
+      logEvent({ event: "opened_notes", set: group.name });
+      show("notes");
+      const facts = note.facts.map(function (r) {
+        return "<tr><td><strong>" + escapeHtml(r[0]) + "</strong></td><td>" + escapeHtml(r[1]) + "</td></tr>";
+      }).join("");
+      const hooks = note.hooks.map(function (h) {
+        return "<p class='hook'><b>" + escapeHtml(h.title) + "</b><span>" + escapeHtml(h.detail) + "</span></p>";
+      }).join("");
+      const tips = note.tips.map(function (t) { return "<li>" + escapeHtml(t) + "</li>"; }).join("");
+      document.getElementById("notes").innerHTML =
+        "<button type='button' class='ghost' id='backHome'>All sets</button>" +
+        "<h2 style='margin-top:14px'>Set " + (g + 1) + ": " + escapeHtml(group.name) + "</h2>" +
+        "<p class='sub'>" + escapeHtml(group.week) + "</p>" +
+        "<div class='card'><h2>Must-know facts</h2><table><tr><th>Topic</th><th>What to know</th></tr>" + facts + "</table></div>" +
+        "<div class='card'><h2>Memory hooks</h2>" + hooks + "</div>" +
+        "<div class='card'><h2>Tips &amp; tricks</h2><ol class='tips'>" + tips + "</ol></div>" +
+        "<div class='card'><h2>Where to look in your material</h2><p class='sub' style='margin:0'>" + escapeHtml(note.look) + "</p></div>" +
+        "<div class='actions'><button type='button' id='startFromNotes'>Quiz this set</button></div>";
+      document.getElementById("backHome").onclick = renderHome;
+      document.getElementById("startFromNotes").onclick = function () { start(idsFor(g), g, "quiz"); };
+    }
+
+    function start(ids, k, ev) {
+      if (!ids.length) return;
+      kind = k;
+      grp = k >= 0 ? k : (QS[ids[0]] ? QS[ids[0]].g : 0);
+      deck = makeDeck(ids);
+      pos = 0; picked = null; right = 0; runMissed = []; streak = 0; startedAt = Date.now();
+      const setName = k >= 0 ? GROUPS[k].name : "Review missed";
+      logEvent({ event: ev === "review" ? "started_review" : "started_set", set: setName, detail: ids.length + " questions" });
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      show("quiz");
+      const el = document.getElementById("quiz");
+      if (pos >= deck.length) { renderResult(el); return; }
+      const card = deck[pos];
+      const q = QS[card.id];
+      const pct = Math.round(((pos + (picked !== null ? 1 : 0)) / deck.length) * 100);
+      const setName = GROUPS[q.g].name;
+      let choices = card.order.map(function (oi, di) {
+        let cls = "choice";
+        if (picked !== null && oi === 0) cls += " ok";
+        else if (picked === di) cls += " bad";
+        return "<button type='button' class='" + cls + "' data-di='" + di + "'" + (picked !== null ? " disabled" : "") + "><span class='letter'>" + LETTERS[di] + "</span><span>" + escapeHtml(q.o[oi]) + "</span></button>";
+      }).join("");
+      let fb = "";
+      if (picked !== null) {
+        const oi = card.order[picked];
+        const wasRight = oi === 0;
+        const correctDi = card.order.indexOf(0);
+        fb = "<div class='feedback'><div class='tag " + (wasRight ? "ok" : "bad") + "'>" + (wasRight ? hype : "Not quite. Here’s the tea.") + "</div>";
+        if (!wasRight) fb += "<p><strong>Why " + LETTERS[picked] + " is off: </strong>" + escapeHtml(q.n[oi - 1]) + "</p>";
+        fb += "<p><strong>Answer " + LETTERS[correctDi] + ": </strong>" + escapeHtml(q.w) + "</p>";
+        fb += "<p class='where'><strong>Where to look: </strong>" + escapeHtml(q.s) + "</p>";
+        fb += "<div class='actions'><button type='button' id='nextQ'>" + (pos + 1 >= deck.length ? "See my score" : "Next question") + "</button></div></div>";
+      }
+      const tips = kind >= 0 ? "<div class='card'><h2>Tips &amp; tricks for this set</h2><ol class='tips'>" + NOTES[kind].tips.map(function (t) { return "<li>" + escapeHtml(t) + "</li>"; }).join("") + "</ol></div>" : "";
+      el.innerHTML =
+        "<button type='button' class='ghost' id='backHome2'>All sets</button>" +
+        "<div class='card' style='margin-top:14px'><div class='meta'><span>Question " + (pos + 1) + " of " + deck.length + " · " + escapeHtml(setName) + "</span><span>Score " + right + " · Streak " + streak + "</span></div>" +
+        "<div class='progress'><i style='width:" + pct + "%'></i></div>" +
+        "<h2>" + escapeHtml(q.q) + "</h2><div class='actions' style='flex-direction:column'>" + choices + "</div>" + fb + "</div>" + tips;
+      document.getElementById("backHome2").onclick = renderHome;
+      el.querySelectorAll(".choice").forEach(function (btn) {
+        btn.onclick = function () { pick(+btn.getAttribute("data-di")); };
+      });
+      const n = document.getElementById("nextQ");
+      if (n) n.onclick = next;
+    }
+
+    function pick(di) {
+      if (picked !== null) return;
+      const card = deck[pos];
+      const q = QS[card.id];
+      picked = di;
+      const orig = card.order[di];
+      const setName = GROUPS[q.g].name;
+      if (orig === 0) {
+        right += 1; streak += 1;
+        hype = HYPE[Math.floor(Math.random() * HYPE.length)];
+        state.missed = state.missed.filter(function (x) { return x !== card.id; });
+      } else {
+        streak = 0;
+        runMissed.push(card.id);
+        if (state.missed.indexOf(card.id) < 0) state.missed.push(card.id);
+      }
+      saveState(state);
+      logEvent({
+        event: "answered",
+        set: setName,
+        question: q.q,
+        questionId: q.id,
+        chosen: q.o[orig],
+        correctAnswer: q.o[0],
+        result: orig === 0 ? "Correct" : "Wrong",
+        detail: kind < 0 ? "review" : ""
+      });
+      renderQuiz();
+    }
+
+    function next() {
+      pos += 1; picked = null; renderQuiz();
+    }
+
+    function renderResult(el) {
+      const n = deck.length;
+      const score = Math.round((right / n) * 100);
+      const setName = kind >= 0 ? GROUPS[kind].name : "Review missed";
+      if (kind >= 0 && right > state.best[kind]) {
+        state.best[kind] = right; saveState(state);
+      }
+      const dur = Math.round((Date.now() - startedAt) / 1000);
+      logEvent({
+        event: kind < 0 ? "finished_review" : "finished_set",
+        set: setName,
+        score: right + "/" + n,
+        percent: right / n,
+        missedCount: runMissed.length,
+        durationSec: dur
+      });
+      const msg = score >= 90 ? "Exam-ready energy. Run it back tomorrow to lock it in."
+        : score >= 75 ? "Solid! Clean up the misses and you’re there."
+        : score >= 60 ? "Getting there. Hit the misses, then reshuffle."
+        : "No stress, this is how it sticks. Review the notes for this set, then retry the misses.";
+      let actions = "";
+      if (runMissed.length) actions += "<button type='button' id='retryMiss'>Retry my " + runMissed.length + " missed</button>";
+      actions += "<button type='button' class='" + (runMissed.length ? "ghost" : "") + "' id='reshuffle'>Reshuffle this set</button>";
+      actions += "<button type='button' class='ghost' id='backHome3'>All sets</button>";
+      el.innerHTML = "<div class='card'><div class='score-big'>" + right + " / " + n + " · " + score + "%</div><p class='sub'>" + msg + "</p><div class='actions'>" + actions + "</div></div>";
+      const r = document.getElementById("retryMiss");
+      if (r) r.onclick = function () { start(runMissed, kind, kind < 0 ? "review" : "quiz"); };
+      document.getElementById("reshuffle").onclick = function () {
+        start(deck.map(function (c) { return c.id; }), kind, kind < 0 ? "review" : "quiz");
+      };
+      document.getElementById("backHome3").onclick = renderHome;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    setBanner();
+    document.getElementById("learner").value = state.learner;
+    renderHome();
+    fetchProgress().then(function (p) {
+      if (p) {
+        memoryStatus = "live";
+        applyProgress(p);
+      } else {
+        memoryStatus = API_URL ? "error" : "offline";
+      }
+      if (!loggedOpen) {
+        loggedOpen = true;
+        logEvent({ event: "opened_app" });
+      }
+      if (mode === "home") renderHome();
+    });
+  </script>
+</body>
+</html>
