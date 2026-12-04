@@ -4,7 +4,9 @@ function doGet(e) {
   e = e || { parameter: {} };
   var action = (e.parameter && e.parameter.action) || "progress";
   var result;
-  if (action === "log") {
+  if (action === "lab") {
+    result = getLab();
+  } else if (action === "log") {
     var payload = {};
     try { payload = JSON.parse(e.parameter.payload || "{}"); } catch (err) { payload = {}; }
     logEvent(payload);
@@ -24,7 +26,11 @@ function doPost(e) {
   } catch (err) {
     payload = {};
   }
-  logEvent(payload);
+  if (payload && payload.app === "lab") {
+    logLab(payload);
+  } else {
+    logEvent(payload);
+  }
   return jsonOutput({ ok: true }, null);
 }
 
@@ -259,4 +265,79 @@ function getProgress() {
     recentWrong: recentWrong,
     recent: recent
   };
+}
+
+
+// ---------- Ashley's Learning Lab (second site, same deployment) ----------
+var LAB_METHODS = ["read", "listen", "visual", "story", "retrieval", "spaced"];
+var LAB_SHEET = "Lab Results";
+
+function labSheet() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sh = ss.getSheetByName(LAB_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LAB_SHEET);
+    var head = ["Time", "Event", "Session", "Name", "Final test /36", "Predicted /36", "Gut pick", "Best method (final test)"];
+    LAB_METHODS.forEach(function (m) {
+      head.push(m + " gut 1-5", m + " right-after /6", m + " final /6", m + " next-day /6");
+    });
+    head.push("JSON");
+    sh.appendRow(head);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function safeCell(v) {
+  v = String(v == null ? "" : v);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+
+function logLab(payload) {
+  var r = payload.result || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = labSheet();
+    var met = r.metrics || {};
+    var total = "", best = "", bestVal = -1;
+    if (met.read && met.read.d != null) {
+      total = 0;
+      LAB_METHODS.forEach(function (m) {
+        var d = met[m] ? met[m].d : null;
+        if (d != null) { total += d; if (d > bestVal) { bestVal = d; best = m; } else if (d === bestVal) { best += " / " + m; } }
+      });
+    }
+    var row = [new Date(), safeCell(payload.event), safeCell(payload.sessionId), safeCell(payload.name),
+      total, r.predicted == null ? "" : r.predicted, r.survey ? safeCell(r.survey.top) : "", best];
+    LAB_METHODS.forEach(function (m) {
+      var x = met[m] || {};
+      row.push(x.b == null ? "" : x.b, x.i == null ? "" : x.i, x.d == null ? "" : x.d, x.k == null ? "" : x.k);
+    });
+    var json = JSON.stringify(r);
+    row.push(json.length > 45000 ? json.slice(0, 45000) : json);
+    sh.appendRow(row);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+
+function getLab() {
+  var sh = labSheet();
+  var values = sh.getDataRange().getValues();
+  var runs = [];
+  for (var i = values.length - 1; i >= 1 && runs.length < 30; i--) {
+    var r = values[i];
+    var ev = String(r[1] || "");
+    if (ev !== "done" && ev !== "checkin") continue;
+    var parsed = null;
+    try { parsed = JSON.parse(String(r[r.length - 1] || "")); } catch (err) { parsed = null; }
+    runs.push({
+      time: r[0] instanceof Date ? r[0].toISOString() : String(r[0]),
+      event: ev, session: String(r[2] || ""), name: String(r[3] || ""),
+      total: r[4] === "" ? null : r[4], result: parsed
+    });
+  }
+  return { runs: runs };
 }
